@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <raylib.h>
+#include <time.h>
 #include "neural.h"
 
 const float gravity = 600.0f;
@@ -9,7 +10,8 @@ typedef enum
 {
     MENU,
     PLAYING,
-    GAMEOVER
+    GAMEOVER,
+    IA_PLAYING
 } State;
 
 typedef struct Bird
@@ -125,6 +127,8 @@ void jump(Bird *player)
 
 int main()
 {
+    srand((unsigned int)time(NULL));
+
     Screen screen = {600, 800};
     State gameState = MENU;
     Bird *p = createBird((Vector2){screen.width / 2, screen.height / 2});
@@ -134,87 +138,91 @@ int main()
     InitWindow(screen.width, screen.height, "Flappy Bird IA");
     SetTargetFPS(60);
 
-    // Rede Neural
-    int topology[] = {5, 4, 1};
-
-    //  Network *network = createNetwork(5, 3, topology, (ACTIVATION[]){RELU, RELU, SIGMOID});
-
     while (!WindowShouldClose())
     {
         switch (gameState)
         {
-        case MENU:
-        {
-            // if (IsKeyPressed(KEY_ENTER))
-            //     gameState = PLAYING;
-            Rectangle buttonPlay = {screen.width / 2 - 100, screen.height / 2 - 25, 200, 50};
-            Rectangle buttonPlayIA = {screen.width / 2 - 100, screen.height / 2 - 100, 200, 50};
-            Rectangle buttonExit = {screen.width / 2 - 100, screen.height / 2 + 50, 200, 50};
-
-            if (CheckCollisionPointRec(GetMousePosition(), buttonPlay) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
-                gameState = PLAYING;
-            if (CheckCollisionPointRec(GetMousePosition(), buttonExit) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
-                CloseWindow();
-
-            BeginDrawing();
-            ClearBackground((Color){0, 0, 25, 255});
-            DrawRectangleRec(buttonPlay, (Color){0, 255, 0, 255});
-            DrawText("Play", screen.width / 2 - 20, screen.height / 2 - 10, 20, BLACK);
-
-            DrawRectangleRec(buttonPlayIA, (Color){0, 255, 0, 255});
-            DrawText("Play IA", screen.width / 2 - 40, screen.height / 2 - 85, 20, BLACK);
-
-            DrawRectangleRec(buttonExit, (Color){255, 0, 0, 255});
-            DrawText("Exit", screen.width / 2 - 20, screen.height / 2 + 65, 20, BLACK);
-            EndDrawing();
-            break;
-        }
-
-        case PLAYING:
-        {
-            float dt = GetFrameTime();
-            if (IsKeyPressed(KEY_SPACE) && p->velocity > -60)
-                jump(p);
-
-            applyGravity(&(p->velocity), dt);
-            movePlayer(p, dt);
-            moveTubes(tubeArray, 5, dt);
-            UpdateTubes(tubeArray, 5, screen);
-
-            BeginDrawing();
-            ClearBackground((Color){0, 0, 25, 255});
-            DrawRectangle(p->position.x, p->position.y, 50, 50, (Color){255, 255, 0, 255});
-            DrawTubes(tubeArray, 5, screen);
-
-            EndDrawing();
-
-            if (checkCollision(tubeArray, 5, p, screen))
-                gameState = GAMEOVER;
-
-            break;
-        }
-
-        case GAMEOVER:
-        {
-            if (IsKeyPressed(KEY_ENTER))
+            case MENU:
             {
-                gameState = PLAYING;
-                p->position = (Vector2){screen.width / 2, screen.height / 2};
-                p->velocity = 0;
-                inicializeTubes(tubeArray, 5, screen, 50);
+                Rectangle buttonPlay = {screen.width / 2 - 100, screen.height / 2 - 25, 200, 50};
+                Rectangle buttonPlayIA = {screen.width / 2 - 100, screen.height / 2 - 100, 200, 50};
+                Rectangle buttonExit = {screen.width / 2 - 100, screen.height / 2 + 50, 200, 50};
+
+                if (CheckCollisionPointRec(GetMousePosition(), buttonPlay) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+                    gameState = PLAYING;
+                if (CheckCollisionPointRec(GetMousePosition(), buttonExit) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+                    CloseWindow();
+                if (CheckCollisionPointRec(GetMousePosition(), buttonPlayIA) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+                    gameState = IA_PLAYING;
+
+                BeginDrawing();
+                ClearBackground((Color){0, 0, 25, 255});
+                DrawRectangleRec(buttonPlay, (Color){0, 255, 0, 255});
+                DrawText("Play", screen.width / 2 - 20, screen.height / 2 - 10, 20, BLACK);
+
+                DrawRectangleRec(buttonPlayIA, (Color){0, 255, 0, 255});
+                DrawText("Play IA", screen.width / 2 - 40, screen.height / 2 - 85, 20, BLACK);
+
+                DrawRectangleRec(buttonExit, (Color){255, 0, 0, 255});
+                DrawText("Exit", screen.width / 2 - 20, screen.height / 2 + 65, 20, BLACK);
+                EndDrawing();
+                break;
             }
 
-            BeginDrawing();
-            ClearBackground((Color){0, 0, 25, 255});
-            DrawText("Game Over! Press ENTER to restart", screen.width / 2 - 150, screen.height / 2, 20, WHITE);
-            EndDrawing();
-            break;
+            case PLAYING:
+            {
+                float dt = GetFrameTime();
+                if (IsKeyPressed(KEY_SPACE) && p->velocity > -60)
+                    jump(p);
+
+                applyGravity(&(p->velocity), dt);
+                movePlayer(p, dt);
+                moveTubes(tubeArray, 5, dt);
+                UpdateTubes(tubeArray, 5, screen);
+
+                BeginDrawing();
+                ClearBackground((Color){0, 0, 25, 255});
+                DrawRectangle(p->position.x, p->position.y, 50, 50, (Color){255, 255, 0, 255});
+                DrawTubes(tubeArray, 5, screen);
+
+                EndDrawing();
+
+                if (checkCollision(tubeArray, 5, p, screen))
+                    gameState = GAMEOVER;
+
+                break;
+            }
+
+            case GAMEOVER:
+            {
+                if (IsKeyPressed(KEY_ENTER))
+                {
+                    gameState = PLAYING;
+                    p->position = (Vector2){screen.width / 2, screen.height / 2};
+                    p->velocity = 0;
+                    inicializeTubes(tubeArray, 5, screen, 50);
+                }
+
+                BeginDrawing();
+                ClearBackground((Color){0, 0, 25, 255});
+                DrawText("Game Over! Press ENTER to restart", screen.width / 2 - 150, screen.height / 2, 20, WHITE);
+                EndDrawing();
+                break;
+            }
+
+            case IA_PLAYING:
+            {
+                int topology[] = {5, 4, 1};
+                Population *population = createPopulation(50, 5, 3, topology, (ACTIVATION[]){RELU, RELU, SIGMOID}, 0.1f, 0.5f);
+                Bird *birds = malloc(sizeof(Bird) * population->individuals_count);
+
+                for (size_t i = 0; i < population->individuals_count; i++)
+                    birds[i] = *createBird((Vector2){screen.width / 2, screen.height / 2});
+            }
         }
-        }
+
+        free(p);
+
+        CloseWindow();
+        return 0;
     }
-
-    free(p);
-
-    CloseWindow();
-    return 0;
-}

@@ -85,8 +85,49 @@ Network *createNetwork(unsigned int inputs_count, unsigned int layers_count, uns
     return n;
 }
 
+bool initIndividual(Individual *ind, unsigned int inputs_count, unsigned int layers_count, unsigned int *neurons_per_layer, ACTIVATION *activations)
+{
+    ind->network = createNetwork(inputs_count, layers_count, neurons_per_layer, activations);
+    if (ind->network == NULL)
+        return false;
+
+    ind->fitness = 0.0f;
+    return true;
+}
+
 Population *createPopulation(unsigned int individuals_count, unsigned int inputs_count, unsigned int layers_count, unsigned int *neurons_per_layer, ACTIVATION *activations, float mutation_rate, float mutation_strength)
 {
+    Population *pop = malloc(sizeof(Population));
+    if (pop == NULL)
+        return NULL;
+
+    pop->individuals = malloc(sizeof(Individual) * individuals_count);
+    if (pop->individuals == NULL)
+    {
+        free(pop);
+        return NULL;
+    }
+
+    pop->generation = 0;
+    pop->individuals_count = individuals_count;
+    pop->mutation_rate = mutation_rate;
+    pop->mutation_strength = mutation_strength;
+
+    for (size_t i = 0; i < individuals_count; i++)
+    {
+        if (!initIndividual(&pop->individuals[i], inputs_count, layers_count, neurons_per_layer, activations))
+        {
+            for (size_t j = 0; j < i; j++)
+                freeIndividual(&pop->individuals[j]);
+
+            free(pop->individuals);
+            free(pop);
+
+            return NULL;
+        }
+    }
+
+    return pop;
 }
 
 void freeNeuron(Neuron *neuron)
@@ -95,7 +136,10 @@ void freeNeuron(Neuron *neuron)
         return;
 
     free(neuron->weights);
+
     neuron->weights = NULL;
+    neuron->weights_count = 0;
+    neuron->output = 0.0f;
 }
 
 void freeLayer(Layer *layer)
@@ -103,11 +147,16 @@ void freeLayer(Layer *layer)
     if (layer == NULL)
         return;
 
-    for (unsigned int i = 0; i < layer->neurons_count; i++)
-        freeNeuron(&layer->neurons[i]);
+    if (layer->neurons != NULL)
+    {
+        for (unsigned int i = 0; i < layer->neurons_count; i++)
+            freeNeuron(&layer->neurons[i]);
 
-    free(layer->neurons);
+        free(layer->neurons);
+    }
+
     layer->neurons = NULL;
+    layer->neurons_count = 0;
 }
 
 void freeNetwork(Network *network)
@@ -122,13 +171,32 @@ void freeNetwork(Network *network)
     free(network);
 }
 
+void freeIndividual(Individual *individual)
+{
+    if (individual == NULL)
+        return;
+
+    freeNetwork(individual->network);
+
+    individual->network = NULL;
+    individual->fitness = 0.0f;
+}
+
 void freePopulation(Population *population)
 {
+    if (population == NULL)
+        return;
+
+    for (size_t i = 0; i < population->individuals_count; i++)
+        freeIndividual(&population->individuals[i]);
+
+    free(population->individuals);
+    free(population);
 }
 
 static float sigmoid(float x)
 {
-    return 1 / (1 + expf(-x);)
+    return 1.0f / (1.0f + expf(-x));
 }
 
 static float relu(float x)

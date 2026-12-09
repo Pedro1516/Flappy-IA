@@ -51,11 +51,13 @@ typedef struct population
 
 bool initNeuron(Neuron *n, unsigned int weights_count, ACTIVATION activation);
 bool initLayer(Layer *l, unsigned int neurons_count, unsigned int inputs_count, ACTIVATION activation);
+bool initIndividual(Individual *ind, unsigned int inputs_count, unsigned int layers_count, unsigned int *neurons_per_layer, ACTIVATION *activations);
 Network *createNetwork(unsigned int inputs_count, unsigned int layers_count, unsigned int *neurons_per_layer, ACTIVATION *activations);
 Population *createPopulation(unsigned int individuals_count, unsigned int inputs_count, unsigned int layers_count, unsigned int *neurons_per_layer, ACTIVATION *activations, float mutation_rate, float mutation_strength);
 void freeNeuron(Neuron *neuron);
 void freeLayer(Layer *layer);
 void freeNetwork(Network *network);
+void freeIndividual(Individual *individual);
 void freePopulation(Population *population);
 
 float activate(ACTIVATION activation, float x);
