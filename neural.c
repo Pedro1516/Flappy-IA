@@ -232,3 +232,36 @@ float activate(ACTIVATION activation, float x)
         return x;
     }
 }
+
+void forwardNeuron(Neuron *neuron, float *inputs)
+{
+    neuron->output = neuron->bias;
+
+    for (size_t i = 0; i < neuron->weights_count; i++)
+        neuron->output += neuron->weights[i] * inputs[i];
+
+    neuron->output = activate(neuron->activation, neuron->output);
+}
+
+void forwardLayer(Layer *layer, float *inputs)
+{
+    for (size_t i = 0; i < layer->neurons_count; i++)
+        forwardNeuron(&layer->neurons[i], inputs);
+}
+
+void forwardNetwork(Network *network, float *inputs)
+{
+    for (size_t i = 0; i < network->layers_count; i++)
+    {
+        if (i == 0)
+            forwardLayer(&network->layers[i], inputs);
+        else
+        {
+            float outputs[network->layers[i - 1].neurons_count];
+            for (size_t j = 0; j < network->layers[i - 1].neurons_count; j++)
+                outputs[j] = network->layers[i -1 ].neurons[j].output;
+
+            forwardLayer(&network->layers[i], outputs);
+        }
+    }
+}
