@@ -3,6 +3,11 @@
 #include <time.h>
 #include "neural.h"
 
+static float sigmoid(float x);
+static float relu(float x);
+static float tanh_activation(float x);
+static float leaky_relu(float x, float gradient);
+
 bool initNeuron(Neuron *n, unsigned int weights_count, ACTIVATION activation)
 {
     n->weights = malloc(weights_count * sizeof(float));
@@ -204,7 +209,7 @@ static float relu(float x)
     return x > 0 ? x : 0;
 }
 
-static float leak_relu(float x, float gradient)
+static float leaky_relu(float x, float gradient)
 {
     return x > 0 ? x : x * gradient;
 }
@@ -223,7 +228,7 @@ float activate(ACTIVATION activation, float x)
     case RELU:
         return relu(x);
     case LEAKY_RELU:
-        return leak_relu(x, 0.01f);
+        return leaky_relu(x, 0.01f);
     case TANH:
         return tanh_activation(x);
     case LINEAR:

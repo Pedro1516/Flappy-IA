@@ -61,13 +61,9 @@ void freeIndividual(Individual *individual);
 void freePopulation(Population *population);
 
 float activate(ACTIVATION activation, float x);
-static float sigmoid(float x);
-static float relu(float x);
-static float tanh_activation(float x);
-static float leaky_relu(float x, float gradient);
-
 void forwardNeuron(Neuron *neuron, float *inputs);
 void forwardLayer(Layer *layer, float *inputs);
 void forwardNetwork(Network *network, float *inputs);
+
 
 #endif
