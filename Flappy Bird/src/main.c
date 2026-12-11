@@ -3,11 +3,13 @@
 #include <raylib.h>
 #include <time.h>
 #include <float.h>
-#include "neural.h"
+#include "../include/bird.h"
+#include "../include/interface.h"
+#include "../include/tube.h"
+#include "../include/logic.h"
+#include "../../Neural/neural.h"
 
 bool rede = false;
-
-const float gravity = 600.0f;
 
 typedef enum
 {
@@ -16,187 +18,6 @@ typedef enum
     GAMEOVER,
     IA_PLAYING
 } State;
-
-typedef struct Bird
-{
-    Vector2 position;
-    float velocity;
-    bool alive;
-    unsigned int score;
-    float survival_time;
-} Bird;
-
-typedef struct Tube
-{
-    int posX;
-    int posY[2];
-    int width;
-} Tube;
-
-typedef struct Screen
-{
-    int height;
-    int width;
-} Screen;
-
-void movePlayer(Bird *player, float dt)
-{
-    player->position.y += player->velocity * dt;
-}
-
-void applyGravity(float *velocity, float dt)
-{
-    *velocity += gravity * dt;
-}
-
-Bird createBird(Vector2 position)
-{
-    return (Bird){
-        .position = position,
-        .velocity = 0.0f,
-        .alive = true,
-        .score = 0,
-        .survival_time = 0.0f};
-}
-
-void DrawTubes(Tube *tubelist, int tubeCount, Screen screen)
-{
-    for (int i = 0; i < tubeCount; i++)
-    {
-        if (tubelist[i].posX < screen.width && tubelist[i].posX + tubelist[i].width > 0)
-        {
-            DrawRectangle(tubelist[i].posX, 0, tubelist[i].width, tubelist[i].posY[0], GREEN);
-            DrawRectangle(tubelist[i].posX, tubelist[i].posY[1], tubelist[i].width, screen.height - tubelist[i].posY[1], GREEN);
-        }
-    }
-}
-
-void inicializeTubes(Tube *tubelist, int tubeCount, Screen screen, int width)
-{
-    for (int i = 0; i < tubeCount; i++)
-    {
-        tubelist[i].posX = screen.width + (i * 200);
-        tubelist[i].posY[0] = GetRandomValue(50, screen.height / 2);
-        tubelist[i].posY[1] = tubelist[i].posY[0] + 150;
-        tubelist[i].width = width;
-    }
-}
-
-void UpdateTubes(Tube *tubelist, int tubeCount, Screen screen)
-{
-    for (int i = 0; i < tubeCount; i++)
-    {
-        if (tubelist[i].posX < -tubelist[i].width)
-        {
-            tubelist[i].posX += tubeCount * 200.0f + 200;
-
-            tubelist[i].posY[0] = GetRandomValue(50, screen.height / 2);
-            tubelist[i].posY[1] = tubelist[i].posY[0] + 150;
-        }
-    }
-}
-
-void moveTubes(Tube *tubelist, int tubeCount, float dt)
-{
-    for (int i = 0; i < tubeCount; i++)
-    {
-        tubelist[i].posX -= 120.0f * dt;
-    }
-}
-
-bool checkCollision(Tube *tubelist, int tubeCount, Bird *player, Screen screen)
-{
-    Rectangle bird = {player->position.x, player->position.y, 50, 50};
-
-    for (int i = 0; i < tubeCount; i++)
-    {
-        Tube *tube = &tubelist[i];
-
-        if (tube->posX > screen.width || tube->posX + tube->width < 0)
-            continue;
-
-        Rectangle top = {tube->posX, 0, tube->width, tube->posY[0]};
-        Rectangle bottom = {tube->posX, tube->posY[1], tube->width, screen.height - tube->posY[1]};
-
-        if (CheckCollisionRecs(top, bird) || CheckCollisionRecs(bottom, bird))
-            return true;
-
-        if (bird.y < 0 || bird.y + bird.height > screen.height)
-            return true;
-    }
-
-    return false;
-}
-
-void jump(Bird *player)
-{
-    player->velocity -= 260;
-}
-
-bool getInputs(const Bird *bird, const Tube *tubes, int tube_count, float inputs[5])
-{
-    const Tube *next_tube = NULL;
-    float min_distance = FLT_MAX;
-
-    for (int i = 0; i < tube_count; i++)
-    {
-        float distance = tubes[i].posX - bird->position.x;
-
-        if (distance >= 0 && distance < min_distance)
-        {
-            min_distance = distance;
-            next_tube = &tubes[i];
-        }
-    }
-
-    if (next_tube == NULL)
-        return false;
-
-    inputs[0] = bird->velocity;
-    inputs[1] = bird->position.y;
-    inputs[2] = min_distance;
-    inputs[3] = next_tube->posY[0];
-    inputs[4] = next_tube->posY[1];
-
-    return true;
-}
-
-void DrawBird(const Bird *player, unsigned char alpha)
-{
-    DrawRectangle(player->position.x, player->position.y, 50, 50, (Color){255, 0, 0, alpha});
-}
-
-void renderGame(const Bird *player, Tube *tubelist, int tubeCount, Screen screen)
-{
-    BeginDrawing();
-
-    ClearBackground((Color){0, 0, 25, 255});
-    DrawTubes(tubelist, tubeCount, screen);
-    DrawBird(player, 255);
-
-    EndDrawing();
-}
-
-void updateBird(Bird *bird, float dt, bool should_jump)
-{
-    if (!bird->alive)
-        return;
-
-    if (should_jump && bird->velocity > -60.0f)
-        jump(bird);
-
-    applyGravity(&bird->velocity, dt);
-    movePlayer(bird, dt);
-
-    bird->survival_time += dt;
-}
-
-void updateEnvironment(Tube *tubes, int tube_count,
-                       Screen screen, float dt)
-{
-    moveTubes(tubes, tube_count, dt);
-    UpdateTubes(tubes, tube_count, screen);
-}
 
 int main()
 {

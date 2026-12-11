@@ -8,6 +8,11 @@ static float relu(float x);
 static float tanh_activation(float x);
 static float leaky_relu(float x, float gradient);
 
+static float randomFloat(float min, float max)
+{
+    return min + ((float)rand() / RAND_MAX) * (max - min);
+}
+
 bool initNeuron(Neuron *n, unsigned int weights_count, ACTIVATION activation)
 {
     n->weights = malloc(weights_count * sizeof(float));
@@ -19,12 +24,11 @@ bool initNeuron(Neuron *n, unsigned int weights_count, ACTIVATION activation)
     n->activation = activation;
     n->output = 0.0f;
 
-    n->bias = ((float)rand() / RAND_MAX) * 2.0f - 1.0f;
+    n->bias = randomFloat(-1.0f, 1.0f);
 
     for (unsigned int i = 0; i < weights_count; i++)
     {
-        n->weights[i] =
-            ((float)rand() / RAND_MAX) * 2.0f - 1.0f;
+        n->weights[i] = randomFloat(-1.0f, 1.0f);
     }
 
     return true;
@@ -264,9 +268,38 @@ void forwardNetwork(Network *network, float *inputs)
         {
             float outputs[network->layers[i - 1].neurons_count];
             for (size_t j = 0; j < network->layers[i - 1].neurons_count; j++)
-                outputs[j] = network->layers[i -1 ].neurons[j].output;
+                outputs[j] = network->layers[i - 1].neurons[j].output;
 
             forwardLayer(&network->layers[i], outputs);
+        }
+    }
+}
+
+void applyMutation(Individual *individual, float mutation_rate, float mutation_strength)
+{
+    Network *n = individual->network;
+    float prob;
+
+    for (size_t i = 0; i < n->layers_count; i++)
+    {
+        Layer *l = &n->layers[i];
+        for (size_t j = 0; j < l->neurons_count; j++)
+        {
+            Neuron *neuron = &l->neurons[j];
+            for (size_t w = 0; w < neuron->weights_count; w++)
+            {
+                prob = randomFloat(0.0f, 1.0f);
+
+                if (prob >= mutation_rate)
+                {
+                    float mutation_value = randomFloat(-mutation_strength, mutation_strength);
+                    neuron->weights[w] += mutation_value;
+                }
+            }
+
+            prob = randomFloat(0.0f, 1.0f);
+            if (prob >= mutation_rate)
+                neuron->bias += randomFloat(-mutation_strength, mutation_strength);
         }
     }
 }

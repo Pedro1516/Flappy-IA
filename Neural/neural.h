@@ -65,5 +65,8 @@ void forwardNeuron(Neuron *neuron, float *inputs);
 void forwardLayer(Layer *layer, float *inputs);
 void forwardNetwork(Network *network, float *inputs);
 
+void applyMutation(Individual *individual, float mutation_rate, float mutation_strength);
+void crossover(Individual *parent1, Individual *parent2, Individual *child);
+
 
 #endif
